@@ -1,7 +1,8 @@
 # APS Citation Explorer
 
 DS7400 Deep Learning – Homework 1 (viewer), **Homework 2 (the app now learns and predicts)** and
-**Homework 3 (a design experiment on the HW2 network – [jump to the HW3 section](#hw3-break-the-network--a-weight-tied-two-branch-encoder-with-a-learned-neighbour-gate))**.
+**Homework 3 (a design experiment on the HW2 network – [jump to the HW3 section](#hw3-break-the-network--a-weight-tied-two-branch-encoder-with-a-learned-neighbour-gate))**
+and **Homework 4 (final project: problem / object / method embeddings for faceted paper search – [jump to the HW4 section](#hw4-problem-object-method--decomposed-paper-embeddings))**.
 The application supports data exploration, persistent hide/restore annotation, and a neural network that predicts each paper's
 research field (node classification) from within the web UI.
 
@@ -279,6 +280,86 @@ python training/hw3_analyze.py                                       # writes re
 ### AI-use disclosure (HW3)
 
 Claude helped implement the model and experiment scripts, generated the plots and helped draft this write-up. 
+
+## HW4: problem, object, method – decomposed paper embeddings
+
+Report draft: [`docs/hw4_report/report.pdf`](docs/hw4_report/report.pdf). Code: [`training/hw4/`](training/hw4/).
+Results: [`results/hw4/summary.md`](results/hw4/summary.md). Files used by the app: [`backend/model/hw4/`](backend/model/hw4/).
+
+**Task.** For each paper, predict its PhySH concepts in three aspects – *problem* (facet Research Areas, 360 labels),
+*object* (Physical Systems, 202) and *method* (the four Techniques facets merged, 274) – and use the network's hidden
+layer as an embedding that can find similar papers along one aspect at a time (e.g. the same method in another field).
+
+**Data.** APS papers from 2016–2022 that have an abstract and concepts in all three aspects (no errata, comments,
+replies, retractions); concepts used by fewer than 50 papers are dropped, repeated until stable. 27,313 papers;
+the 383 that are also in the viewer's 2,000-paper sample are held out for the app, the rest are split at random (seed 0)
+into 20,930 train / 3,000 validation / 3,000 test.
+
+**Models.** Each level changes one thing relative to the previous one. Loss: binary cross-entropy summed over the three
+label sets; ReLU, dropout 0.3, Adam (lr 1e-3), batch 128, early stopping on validation loss (patience 8); 3 seeds.
+
+| Level | Input | Hidden layer | Parameters |
+|---|---|---|---|
+| L0 (HW2 architecture, baseline) | TF-IDF of title + abstract (20,000 uni/bigrams) | shared, 255 | 5,314,271 |
+| L1 | SPECTER2 (`allenai/specter2_base` + proximity adapter, frozen), 768-d | shared, 255 | 410,111 |
+| L2 | same as L1 | three independent 85-unit layers: problem / object / method | 267,991 |
+
+**Main results** (3,000 test papers, mean of 3 seeds; full tables with ± s.d. in [`results/hw4/summary.md`](results/hw4/summary.md)).
+
+| | problem | object | method |
+|---|---|---|---|
+| *Label prediction, mAP* – L0 (baseline) | **0.288** | 0.338 | **0.269** |
+| L1 | 0.279 | **0.341** | 0.243 |
+| L2 | 0.259 | 0.316 | 0.228 |
+| *Retrieval, nDCG@10* – SPECTER2 untrained (baseline) | 0.399 | 0.377 | 0.299 |
+| L0 shared vector | **0.486** | **0.463** | **0.428** |
+| L1 shared vector | 0.434 | 0.410 | 0.341 |
+| L2 aspect sub-vector | 0.438 | 0.425 | 0.361 |
+
+Same method in other disciplines (nDCG@10): SPECTER2 0.115, L1 0.150, L2 0.172, L0 0.237. In short: training on
+PhySH labels beats the untrained embedding; splitting the hidden layer improves aspect retrieval over the shared vector
+but costs label-prediction accuracy; and the frozen SPECTER2 input is weaker than TF-IDF throughout (see the report's
+failure analysis).
+
+### Reproducing the HW4 experiments
+
+Large intermediate files are kept outside git in a work directory (`$HW4_WORKDIR`, default `hw4_work/`). On the UVA
+cluster the author's complete copy is `/standard/ylab/yingrong/final_proj` (dataset with abstracts, SPECTER2 vectors,
+all 9 trained runs). The raw inputs are the APS metadata release (`aps-dataset-metadata-2022`, from APS Data Sets for
+Research) and an APS `papers.parquet` with abstracts matched from Dimensions; neither can be redistributed here.
+
+```bash
+export HW4_WORKDIR=/path/to/workdir
+pip install -r training/hw4/requirements.txt
+# 0. parse the raw APS metadata once -> pipeline/cache/papers.pkl. Only the parser is called, so the committed
+#    viewer sample (frontend/public/data/graph.json) is not regenerated. /path/to/raw must contain aps-dataset-metadata-2022/.
+pip install -r pipeline/requirements.txt
+python -c "import sys; sys.path.insert(0, 'pipeline'); import build_data; build_data.load_papers('/path/to/raw')"
+# 1. dataset, labels and split                                         (~30 s)
+python training/hw4/build_dataset.py --aps-parquet /path/to/APS/papers.parquet
+# 2. SPECTER2 vectors, in a separate env: pip install -r training/hw4/requirements-encode.txt   (~1 min on a GPU)
+python training/hw4/encode_specter2.py
+# 3. train L0, L1, L2 x seeds 0,1,2                                    (~15 min on 8 CPU cores)
+python training/hw4/train.py
+# 4. evaluations 1-3 -> results/hw4/metrics.json, results/hw4/summary.md   (~5 min)
+python training/hw4/evaluate.py
+# 5. files for the app -> backend/model/hw4/                           (~20 s)
+python training/hw4/export_app.py
+```
+
+Slurm versions of steps 2–4 are in [`training/hw4/slurm/`](training/hw4/slurm/) (account and partition are the
+author's; change them for your allocation). `python training/hw4/evaluate.py --summary-only` rewrites the tables from
+`metrics.json` without recomputing.
+
+| File | Purpose |
+|---|---|
+| `training/hw4/common.py` | paths (`$HW4_WORKDIR`, repo folders) and the aspect names |
+| `training/hw4/build_dataset.py` | selection, label matrices, split; also lists the viewer papers outside the dataset |
+| `training/hw4/encode_specter2.py` | SPECTER2 embeddings of title + abstract |
+| `training/hw4/train.py` | the three levels (`Shared`, `Split`) and the training loop |
+| `training/hw4/evaluate.py` | label prediction, retrieval by aspect, cross-discipline method retrieval |
+| `training/hw4/export_app.py` | weights, input normalisation, viewer vectors, neighbour pool and metadata for the app |
+| `backend/model/hw4/` | exported files (~37 MB): `level1.pt`, `level2.pt`, `input_norm.npz`, `viewer_specter2.npy`, `corpus_vectors.npz`, `corpus.json.gz`, `concepts.json`, `model_card.json` |
 
 ## Notes
 

@@ -6,3 +6,5 @@ pipeline/cache/
 __pycache__/
 backend/data/
 *.db
+# HW4 work directory (dataset with abstracts, SPECTER2 vectors, per-run outputs) - see training/hw4/common.py
+hw4_work/

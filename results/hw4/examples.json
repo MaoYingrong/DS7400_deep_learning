@@ -1,0 +1,487 @@
+{
+ "seed": 0,
+ "n_queries": 2778,
+ "mean_ndcg": {
+  "L1 shared vector": 0.15269190874247376,
+  "L2 method sub-vector": 0.17673758643241266
+ },
+ "zero_hit_queries": {
+  "L1 shared vector": 1221,
+  "L2 method sub-vector": 1111
+ },
+ "l2_better": 1061,
+ "l1_better": 727,
+ "top10_share_rate": {
+  "L1 shared vector": {
+   "problem": 0.11090712742980562,
+   "object": 0.09931605471562276,
+   "method": 0.1152267818574514
+  },
+  "L2 method sub-vector": {
+   "problem": 0.08941684665226782,
+   "object": 0.06864650827933766,
+   "method": 0.1382649388048956
+  }
+ },
+ "by_discipline": [
+  {
+   "discipline": "Condensed Matter, Materials & Applied Physics",
+   "n": 2160,
+   "L1 shared vector": 0.15585196263504272,
+   "L2 method sub-vector": 0.18281113363331372
+  },
+  {
+   "discipline": "Atomic, Molecular & Optical",
+   "n": 235,
+   "L1 shared vector": 0.10655530977864408,
+   "L2 method sub-vector": 0.11494928868307026
+  },
+  {
+   "discipline": "Statistical Physics",
+   "n": 122,
+   "L1 shared vector": 0.15697478130092565,
+   "L2 method sub-vector": 0.19927135164964674
+  },
+  {
+   "discipline": "Quantum Information",
+   "n": 79,
+   "L1 shared vector": 0.14935475404627835,
+   "L2 method sub-vector": 0.15554789608139377
+  },
+  {
+   "discipline": "General Physics",
+   "n": 39,
+   "L1 shared vector": 0.1490457516980356,
+   "L2 method sub-vector": 0.1657761187889871
+  },
+  {
+   "discipline": "Nonlinear Dynamics",
+   "n": 35,
+   "L1 shared vector": 0.11566685358225115,
+   "L2 method sub-vector": 0.09177894864042123
+  }
+ ],
+ "by_method_frequency": [
+  {
+   "most_common_method_label_train_count": "0-100",
+   "n": 323,
+   "L1 shared vector": 0.0988001884957547,
+   "L2 method sub-vector": 0.09958772479968864
+  },
+  {
+   "most_common_method_label_train_count": "100-300",
+   "n": 853,
+   "L1 shared vector": 0.10299737836414982,
+   "L2 method sub-vector": 0.1222875292666556
+  },
+  {
+   "most_common_method_label_train_count": "300-1000",
+   "n": 1175,
+   "L1 shared vector": 0.19437104952322187,
+   "L2 method sub-vector": 0.21734502444472675
+  },
+  {
+   "most_common_method_label_train_count": "1000-max",
+   "n": 427,
+   "L1 shared vector": 0.17803961280575606,
+   "L2 method sub-vector": 0.2321276670068662
+  }
+ ],
+ "successes": [
+  {
+   "doi": "10.1103/physrevc.103.055810",
+   "title": "Thermal fluctuations in nuclear pasta",
+   "discipline": "Nuclear Physics",
+   "method": [
+    "Molecular dynamics"
+   ],
+   "object": [
+    "Neutron stars & pulsars"
+   ],
+   "n_relevant_candidates": 646,
+   "ndcg": {
+    "L1 shared vector": 0.2297956100746854,
+    "L2 method sub-vector": 0.841492960259019
+   },
+   "neighbours": [
+    {
+     "title": "Equation of state of polydisperse hard-disk mixtures in the high-density regime",
+     "discipline": [
+      "Polymers & Soft Matter"
+     ],
+     "method": [
+      "Molecular dynamics"
+     ],
+     "object": [
+      "Classical fluids"
+     ],
+     "shares_method": true,
+     "shares_object": false
+    },
+    {
+     "title": "Molecular dynamics modeling of mechanical loss in amorphous tantala and titania-doped tantala",
+     "discipline": [
+      "Condensed Matter, Materials & Applied Physics"
+     ],
+     "method": [
+      "Molecular dynamics",
+      "Two-level models"
+     ],
+     "object": [
+      "Oxides",
+      "Amorphous materials",
+      "Transition metals"
+     ],
+     "shares_method": true,
+     "shares_object": false
+    },
+    {
+     "title": "Orientation of plastic rearrangements in two-dimensional model glasses under shear",
+     "discipline": [
+      "Polymers & Soft Matter"
+     ],
+     "method": [
+      "Molecular dynamics"
+     ],
+     "object": [
+      "Amorphous materials",
+      "Glasses"
+     ],
+     "shares_method": true,
+     "shares_object": false
+    }
+   ]
+  },
+  {
+   "doi": "10.1103/physrevc.94.055801",
+   "title": "\u201cParking-garage\u201d structures in nuclear astrophysics and cellular biophysics",
+   "discipline": "Nuclear Physics",
+   "method": [
+    "Molecular dynamics"
+   ],
+   "object": [
+    "Neutron stars & pulsars"
+   ],
+   "n_relevant_candidates": 680,
+   "ndcg": {
+    "L1 shared vector": 0.47890155528769296,
+    "L2 method sub-vector": 1.0
+   },
+   "neighbours": [
+    {
+     "title": "Entropy-driven docosahedral short-range order in simple liquids and glasses",
+     "discipline": [
+      "Condensed Matter, Materials & Applied Physics"
+     ],
+     "method": [
+      "Molecular dynamics"
+     ],
+     "object": [
+      "Liquids"
+     ],
+     "shares_method": true,
+     "shares_object": false
+    },
+    {
+     "title": "Nonaffine rearrangements of atoms in deformed and quiescent binary glasses",
+     "discipline": [
+      "Polymers & Soft Matter"
+     ],
+     "method": [
+      "Molecular dynamics"
+     ],
+     "object": [
+      "Glasses"
+     ],
+     "shares_method": true,
+     "shares_object": false
+    },
+    {
+     "title": "Searching for crystal-ice domains in amorphous ices",
+     "discipline": [
+      "Condensed Matter, Materials & Applied Physics"
+     ],
+     "method": [
+      "Molecular dynamics"
+     ],
+     "object": [
+      "Amorphous materials"
+     ],
+     "shares_method": true,
+     "shares_object": false
+    }
+   ]
+  },
+  {
+   "doi": "10.1103/physrevb.94.104434",
+   "title": "Pattern formation in skyrmionic materials with anisotropic environments",
+   "discipline": "Condensed Matter, Materials & Applied Physics",
+   "method": [
+    "Monte Carlo methods"
+   ],
+   "object": [
+    "Magnetic systems",
+    "Ultrathin films"
+   ],
+   "n_relevant_candidates": 171,
+   "ndcg": {
+    "L1 shared vector": 0.32730659600127,
+    "L2 method sub-vector": 0.8205228949141828
+   },
+   "neighbours": [
+    {
+     "title": "Solid-liquid transition of skyrmions in a two-dimensional chiral magnet",
+     "discipline": [
+      "Statistical Physics"
+     ],
+     "method": [
+      "Monte Carlo methods",
+      "Heisenberg model"
+     ],
+     "object": [
+      "Equilibrium lattice models"
+     ],
+     "shares_method": true,
+     "shares_object": false
+    },
+    {
+     "title": "Anisotropy in electrical conductivity of two-dimensional films containing aligned nonintersecting rodlike particles: Continuous and lattice models",
+     "discipline": [
+      "Statistical Physics"
+     ],
+     "method": [
+      "Monte Carlo methods"
+     ],
+     "object": [
+      "Disordered systems"
+     ],
+     "shares_method": true,
+     "shares_object": false
+    },
+    {
+     "title": "Voltage-Driven High-Speed Skyrmion Motion in a Skyrmion-Shift Device",
+     "discipline": [
+      "General Physics"
+     ],
+     "method": [
+      "Landau-Lifschitz-Gilbert equation",
+      "Micromagnetic modeling"
+     ],
+     "object": [
+      "Nanowires",
+      "Devices"
+     ],
+     "shares_method": false,
+     "shares_object": false
+    }
+   ]
+  }
+ ],
+ "failures": [
+  {
+   "doi": "10.1103/physreve.104.054606",
+   "title": "Dynamics of liquids in the large-dimensional limit",
+   "discipline": "Statistical Physics",
+   "method": [
+    "First-principles calculations",
+    "Mean field theory",
+    "Dynamical mean field theory",
+    "Linear response theory"
+   ],
+   "object": [
+    "Glasses",
+    "Liquids",
+    "Glassy systems"
+   ],
+   "n_relevant_candidates": 1776,
+   "ndcg": {
+    "L1 shared vector": 0.0,
+    "L2 method sub-vector": 0.0
+   },
+   "neighbours": [
+    {
+     "title": "Phase-space stochastic quantum hydrodynamics for interacting Bose gases",
+     "discipline": [
+      "Atomic, Molecular & Optical"
+     ],
+     "method": [
+      "Stochastic differential equations",
+      "Hydrodynamics",
+      "Phase space methods"
+     ],
+     "object": [
+      "Ultracold gases",
+      "Quantum fluids & solids",
+      "Collective dynamics"
+     ],
+     "shares_method": false,
+     "shares_object": false
+    },
+    {
+     "title": "Path integral approach unveils role of complex energy landscape for activated dynamics of glassy systems",
+     "discipline": [
+      "Condensed Matter, Materials & Applied Physics"
+     ],
+     "method": [
+      "Path-integral methods",
+      "Numerical approximation & analysis"
+     ],
+     "object": [
+      "Spin glasses",
+      "Glasses",
+      "Glassy systems"
+     ],
+     "shares_method": false,
+     "shares_object": true
+    },
+    {
+     "title": "Derivation of a hydrodynamic theory for mesoscale dynamics in microswimmer suspensions",
+     "discipline": [
+      "Condensed Matter, Materials & Applied Physics"
+     ],
+     "method": [
+      "Fokker\u2013Planck equation",
+      "Theories of collective dynamics & active matter"
+     ],
+     "object": [
+      "Active matter",
+      "Self-propelled particles"
+     ],
+     "shares_method": false,
+     "shares_object": false
+    }
+   ]
+  },
+  {
+   "doi": "10.1103/physreva.104.012812",
+   "title": "Structure and electron dynamics of planetary states of Sr below the Sr+ 7d and 8p thresholds",
+   "discipline": "Atomic, Molecular & Optical",
+   "method": [
+    "First-principles calculations",
+    "Schroedinger equation",
+    "Photoexcitation",
+    "Spectroscopy",
+    "Configuration interaction",
+    "Photoionization"
+   ],
+   "object": [
+    "Rydberg atoms & molecules"
+   ],
+   "n_relevant_candidates": 1226,
+   "ndcg": {
+    "L1 shared vector": 0.0,
+    "L2 method sub-vector": 0.0
+   },
+   "neighbours": [
+    {
+     "title": "First Results on the Scalar WIMP-Pion Coupling, Using the XENON1T Experiment",
+     "discipline": [
+      "Gravitation, Cosmology & Astrophysics"
+     ],
+     "method": [
+      "Dark matter detectors"
+     ],
+     "object": [
+      "Weakly interacting massive particles"
+     ],
+     "shares_method": false,
+     "shares_object": false
+    },
+    {
+     "title": "First Results from the Taiwan Axion Search Experiment with a Haloscope at 19.6 \u03bceV",
+     "discipline": [
+      "Particles & Fields"
+     ],
+     "method": [
+      "Cavity resonators"
+     ],
+     "object": [
+      "Axions"
+     ],
+     "shares_method": false,
+     "shares_object": false
+    },
+    {
+     "title": "Limits on the abundance of millicharged particles bound to matter",
+     "discipline": [
+      "Nuclear Physics"
+     ],
+     "method": [
+      "Dark matter detectors",
+      "Optical tweezers"
+     ],
+     "object": [
+      "Micromechanical & nanomechanical oscillators"
+     ],
+     "shares_method": false,
+     "shares_object": false
+    }
+   ]
+  },
+  {
+   "doi": "10.1103/physreva.100.023834",
+   "title": "Bound states in the continuum for an array of quantum emitters",
+   "discipline": "Atomic, Molecular & Optical",
+   "method": [
+    "First-principles calculations",
+    "Nonperturbative methods",
+    "Dipole approximation",
+    "Rotating wave approximation"
+   ],
+   "object": [
+    "Quantum dots",
+    "Waveguides"
+   ],
+   "n_relevant_candidates": 1057,
+   "ndcg": {
+    "L1 shared vector": 0.0,
+    "L2 method sub-vector": 0.0
+   },
+   "neighbours": [
+    {
+     "title": "Localization on Certain Graphs with Strongly Correlated Disorder",
+     "discipline": [
+      "Condensed Matter, Materials & Applied Physics"
+     ],
+     "method": [
+      "Green's function methods",
+      "Exact diagonalization"
+     ],
+     "object": [
+      "Disordered systems"
+     ],
+     "shares_method": false,
+     "shares_object": false
+    },
+    {
+     "title": "Disorder-enhanced transport in a chain of lossy dipoles strongly coupled to cavity photons",
+     "discipline": [
+      "Condensed Matter, Materials & Applied Physics"
+     ],
+     "method": [
+      "Exact diagonalization"
+     ],
+     "object": [
+      "Disordered systems"
+     ],
+     "shares_method": false,
+     "shares_object": false
+    },
+    {
+     "title": "Spectral properties of a three-body atom-ion hybrid system",
+     "discipline": [
+      "Condensed Matter, Materials & Applied Physics"
+     ],
+     "method": [
+      "Quantum chemistry methods"
+     ],
+     "object": [
+      "Ultracold gases"
+     ],
+     "shares_method": false,
+     "shares_object": false
+    }
+   ]
+  }
+ ]
+}

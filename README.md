@@ -309,7 +309,7 @@ Claude helped implement the model and experiment scripts, generated the plots an
 
 ## HW4: problem, object, method – decomposed paper embeddings
 
-Report draft: [`docs/hw4_report/report.pdf`](docs/hw4_report/report.pdf). Code: [`training/hw4/`](training/hw4/).
+Report: [`docs/hw4_report/report.pdf`](docs/hw4_report/report.pdf) (figures in `docs/hw4_report/figures/`). Code: [`training/hw4/`](training/hw4/).
 Results: [`results/hw4/summary.md`](results/hw4/summary.md). Files used by the app: [`backend/model/hw4/`](backend/model/hw4/).
 
 **Task.** For each paper, predict its PhySH concepts in three aspects – *problem* (facet Research Areas, 360 labels),
@@ -389,6 +389,8 @@ python training/hw4/train.py
 python training/hw4/evaluate.py
 # 5. files for the app -> backend/model/hw4/                           (~20 s)
 python training/hw4/export_app.py
+# 6. qualitative examples + failure analysis -> results/hw4/examples.md   (~10 s)
+python training/hw4/examples.py
 ```
 
 Slurm versions of steps 2–4 are in [`training/hw4/slurm/`](training/hw4/slurm/) (account and partition are the
@@ -402,6 +404,7 @@ author's; change them for your allocation). `python training/hw4/evaluate.py --s
 | `training/hw4/encode_specter2.py` | SPECTER2 embeddings of title + abstract |
 | `training/hw4/train.py` | the three levels (`Shared`, `Split`) and the training loop |
 | `training/hw4/evaluate.py` | label prediction, retrieval by aspect, cross-discipline method retrieval |
+| `training/hw4/examples.py` | successful / failed cross-discipline method searches, and nDCG by discipline and label frequency |
 | `training/hw4/export_app.py` | weights, input normalisation, viewer vectors, neighbour pool and metadata for the app |
 | `backend/model/hw4/` | exported files (~37 MB): `level1.pt`, `level2.pt`, `input_norm.npz`, `viewer_specter2.npy`, `corpus_vectors.npz`, `corpus.json.gz`, `concepts.json`, `model_card.json` |
 

@@ -59,15 +59,35 @@ three aspects. Our research questions are:
 % =====================================================================
 \section{Application design}
 
-\todo{Interface, workflow and major components of the final app (viewer + model panel + faceted
-neighbours), with 1--2 screenshots. Fill in once the app is updated.}
+The application keeps the HW1--HW3 architecture (Fig.~\ref{fig:app}): a React + deck.gl viewer that draws 2,000 APS papers as a
+citation map, and a FastAPI + SQLite backend that stores user annotations (hidden papers) and serves the network.
+The HW4 model replaces the HW2 discipline classifier; the map is kept as the entry point for browsing.
 
-The application keeps the HW1--HW3 architecture: a React + deck.gl viewer of 2,000 APS papers, and a FastAPI + SQLite backend
-that serves the model. The HW4 model replaces the HW2 discipline classifier. For the selected paper, the
-detail panel will show the predicted problem, object and method labels with confidences, and three lists of nearest
-papers (same problem / same object / same method) computed with the corresponding sub-vectors. To make sure every
-prediction shown in the app comes from a paper the model has not seen, the 383 viewer papers that are in our dataset
-are excluded from training.
+\textbf{Workflow.} The user clicks a dot or searches by title, author or DOI. The detail panel then shows
+(i)~the top-5 predicted \emph{problem}, \emph{object} and \emph{method} labels with probabilities, a check mark on
+labels recorded for the paper, and the recorded labels underneath; and (ii)~the ten most similar papers along one aspect,
+chosen with Problem / Object / Method tabs, optionally restricted to \emph{other disciplines} (Fig.~\ref{fig:similar}).
+Labels that a neighbour shares with the selected paper are shown in green, so the user can see why it was retrieved.
+Neighbours that are in the map sample are ringed on the map and can be clicked to continue exploring; the others link to the paper.
+A switch compares the decomposed model (L2) with the shared-vector model (L1), and a \emph{Model \& results} panel shows the three
+levels, their training curves and the test-set comparison. Links such as \texttt{?paper=<doi>\&aspect=method\&other=1}
+open a given state directly.
+
+\textbf{Components.} At start-up the backend runs both networks on cached SPECTER2 vectors of the 2,000 map papers, so
+predictions are live model outputs rather than stored answers, and loads the hidden vectors of a neighbour pool of 28,930
+papers (the 27,313 dataset papers plus the 1,617 map papers outside the dataset). Two endpoints serve the model
+(\texttt{/api/predict}, \texttt{/api/neighbours}); unknown papers return 404 and invalid parameters 422, and the viewer
+remains usable when the backend is offline. None of the 2,000 map papers was used for training: 383 are held out from the
+dataset and the rest do not meet its label criteria (many of them have no recorded label in some aspect, which the panel states).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/app_overview.png}
+\caption{The application. Left: search and filters; centre: the citation map of the 2,000-paper sample (colour = discipline),
+with the selected paper, its citation links and similar papers ringed in green; right: the HW4 panel with the predicted
+problem / object / method labels of a held-out paper (\checkmark\ = recorded label).}
+\label{fig:app}
+\end{figure}
 
 % =====================================================================
 \section{Deep-learning model}
@@ -85,6 +105,7 @@ This filter is repeated until nothing changes (9 rounds). Table~\ref{tab:data} s
 \centering
 \caption{Dataset construction.}
 \label{tab:data}
+\small
 \begin{tabular}{lr}
 \toprule
 Step & Papers \\
@@ -108,7 +129,7 @@ same split.
 
 \subsection{Models}
 
-The three levels form a ladder in which each level changes one thing (Table~\ref{tab:models}). All are trained on the
+The three levels form a ladder in which each level changes one thing (Fig.~\ref{fig:arch}). All are trained on the
 same task: multi-label prediction of the three label sets with binary cross-entropy, averaged over labels within each
 set and summed over the three sets.
 
@@ -128,20 +149,14 @@ labels, and so on. The total hidden width (255) equals Level 1's, so the two dif
 The concatenated hidden layer, $[\mathbf h_{\text{problem}}\,|\,\mathbf h_{\text{object}}\,|\,\mathbf h_{\text{method}}]$, is the
 paper's embedding, and each part is used to retrieve papers by its own aspect.
 
-\begin{table}[t]
+\begin{figure*}[t]
 \centering
-\caption{The three levels. Each changes one thing relative to the level above.}
-\label{tab:models}
-\begin{tabular}{llll}
-\toprule
- & Input & Hidden layer & Parameters \\
-\midrule
-L0 & TF-IDF (20,000) & shared, 255 & 5,314,271 \\
-L1 & SPECTER2 (768) & shared, 255 & 410,111 \\
-L2 & SPECTER2 (768) & 3 $\times$ 85, one per aspect & 267,991 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\includegraphics[width=0.6\textwidth]{figures/architecture.png}
+\caption{The three levels. L0 and L1 share one hidden layer across the three label sets; L2 splits it into one 85-unit
+sub-vector per aspect, each trained only on its own labels. The hidden layer is used as the paper embedding.
+Parameters: L0 5,314,271; L1 410,111; L2 267,991.}
+\label{fig:arch}
+\end{figure*}
 
 \subsection{Training}
 
@@ -213,6 +228,7 @@ pairs; SPECTER2 is better only on object mAP (.341 vs .338, within noise). The g
 \caption{Retrieval from 20,930 training papers (nDCG@10 per aspect; the last two columns restrict candidates to papers
 of other disciplines). Mean $\pm$ s.d. over 3 seeds; untrained systems are deterministic.}
 \label{tab:ret}
+\small
 \begin{tabular}{lccccc}
 \toprule
  & \multicolumn{3}{c}{nDCG@10, all candidates} & \multicolumn{2}{c}{Method, other disciplines} \\
@@ -252,13 +268,34 @@ for the labels of the aspect. This gives each aspect its own vector without chan
 itself, and relevance is defined by shared labels, so it has an advantage built into the evaluation. Still, the
 ablation shows that the improvement of L2 over L1 is explained by having one vector per aspect, not by the split.
 
-Finally, TF-IDF beats SPECTER2 in retrieval too, in agreement with Table~\ref{tab:pred}: even the untrained TF-IDF vector is
-better than untrained SPECTER2 on problems and methods.
-
 \subsection{Qualitative results}
 
-\todo{Representative successful and unsuccessful retrievals (e.g.\ two queries with the method neighbours from L1 vs L2,
-across disciplines), with titles and shared/missed concepts. Table or app screenshot.}
+We inspected the cross-discipline method search (evaluation~3) query by query for one seed, where L2 has nDCG@10 0.177 and L1 0.153;
+L2 is better on 1,061 queries and worse on 727. Two typical successes, among queries with at least 10 relevant candidates:
+\begin{itemize}
+\item \emph{Thermal fluctuations in nuclear pasta} (Nuclear Physics; method: molecular dynamics; object: neutron stars).
+L2 (nDCG 0.84, L1 0.23) returns molecular-dynamics studies of hard-disk mixtures, amorphous tantala and sheared model glasses,
+i.e.\ the same simulation method applied to very different systems, which is exactly the intended use.
+\item \emph{Pattern formation in skyrmionic materials} (Condensed Matter; method: Monte Carlo). L2 (0.82, L1 0.33)
+returns Monte Carlo studies from statistical physics, such as the solid--liquid transition of skyrmions and conductivity of rod-like particle films.
+\end{itemize}
+Fig.~\ref{fig:similar} shows the app for a held-out Hubbard-model paper: with the other-discipline filter, 8 of its 10 neighbours
+share \emph{Hubbard model} or \emph{quantum Monte Carlo}. Two representative failures, where L2 finds no relevant paper:
+\begin{itemize}
+\item \emph{Structure and electron dynamics of planetary states of Sr} (AMO; methods: configuration interaction, photoionization, \ldots).
+Outside AMO, L2 returns dark-matter and axion detector papers, which share neither method nor object: a plain failure.
+\item \emph{Dynamics of liquids in the large-dimensional limit} (Statistical Physics; methods: dynamical mean-field theory, linear response).
+L2 returns a path-integral study of activated dynamics in glassy systems and a hydrodynamic theory of active suspensions:
+related theoretical techniques with different PhySH names, which the exact-label relevance counts as misses.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.6\columnwidth]{figures/app_similar.png}
+\caption{Similar papers by method, restricted to other disciplines, for a held-out paper on interacting Dirac fermions
+(methods: Hubbard model, quantum Monte Carlo). Green tags = method labels shared with the query.}
+\label{fig:similar}
+\end{figure}
 
 \subsection{Failure analysis: why does the pretrained embedding lose?}
 
@@ -278,24 +315,33 @@ validation loss (0.0759 vs 0.0765).
 The decline from L1 to L2 in label prediction is easier to explain: each aspect has only 85 hidden units instead of sharing 255, and the
 aspects cannot share information although they are correlated (graphene papers are often DFT papers).
 
-\todo{Concrete failure case(s) from the retrieval examples, e.g.\ a query where L2's method neighbours share the system rather than the technique.}
+\textbf{Where faceted retrieval fails.} For 40\% of the cross-discipline queries (1,111 of 2,778) L2 finds no relevant paper
+in its top 10. Splitting the vector does separate the aspects: among the top-10 neighbours, the share that has a method in common
+with the query rises from 11.5\% (L1) to 13.8\% (L2), while the share with a common \emph{object} falls from 9.9\% to 6.9\%.
+But the gain is uneven. It is concentrated on common methods: for queries whose most frequent method label has more than 1,000
+training papers nDCG rises from 0.178 to 0.232, while for labels with fewer than 100 papers it stays at 0.10. By discipline, AMO queries
+are the weakest (0.115), and for Nonlinear Dynamics (35 queries) L2 is worse than L1 (0.092 vs 0.116). We first suspected the
+broad label \emph{First-principles calculations}, which all three of our initially selected failures carried; checking all queries
+showed the opposite (queries with it score 0.274 vs 0.171), and that our selection rule, ``most relevant candidates'', had favoured it.
+The lesson is that the per-aspect vector learns frequent, well-defined technique labels, and that exact-label relevance
+under-rates neighbours that use closely related techniques under another name.
 
 % =====================================================================
 \section{Discussion}
 
 \textbf{What problem does the application solve, and what is its workflow?} It lets a reader start from one paper and find related work
 along a single aspect (problem, object or method), including papers from other disciplines that use the same
-technique. \todo{Workflow summary once the app is final: select or search for a paper $\rightarrow$ predicted labels $\rightarrow$ three neighbour lists $\rightarrow$ click through.}
+technique. The workflow is: select or search for a paper on the map $\rightarrow$ read its predicted problem, object and method labels
+$\rightarrow$ pick an aspect (and optionally other disciplines) $\rightarrow$ follow a neighbour, which becomes the new query.
 
 \textbf{Architectures explored and why.} HW2: an MLP over hand-built text and graph features. HW3: weight tying and a learned
 gating mechanism, to reduce overfitting. HW4: transfer learning with a frozen pretrained Transformer encoder (SPECTER2 with
 an adapter), and an aspect-decomposed hidden layer whose sub-vectors are supervised by separate label sets, in
 order to obtain embeddings that can be searched by one aspect at a time.
 
-\textbf{Lessons from HW3.} HW3 showed that differences of about one point were within the noise of a 300-paper
-test set, and that a component can look sensible and still do nothing (the gate). For HW4 we therefore (i)~moved to a
-dataset 14$\times$ larger, with a 3,000-paper test set, (ii)~designed the experiments as a ladder that changes one thing at a time, and
-(iii)~added an ablation that separates the effect of the split from that of having a vector per aspect.
+\textbf{Lessons from HW3.} HW3 showed that one-point differences were within the noise of a 300-paper test set, and that a
+component can look sensible and do nothing (the gate). So for HW4 we (i)~used 14$\times$ more data and a 3,000-paper test set,
+(ii)~changed one thing per level, and (iii)~added an ablation separating the split from having a vector per aspect.
 
 \textbf{What helped and what did not.} Helped: more data and a richer task; supervising with PhySH labels (all trained models beat the untrained
 embeddings in retrieval); using an aspect-specific vector for retrieval. Did not help: replacing TF-IDF by frozen SPECTER2
@@ -323,7 +369,10 @@ the raw JSON and that the concept filter has to be repeated to reproduce the pro
 per-aspect probability control and the use of untrained SPECTER2 as the retrieval baseline, wrote the data, encoding, training and
 evaluation scripts and the Slurm job files, ran them, and drafted this report. The author reviewed the results, decided which
 experiments to run or drop (e.g.\ the decoupling matrix and citation checks were dropped for time), chose the table structure, and is
-responsible for the conclusions. \todo{Describe the app/front-end work and any other AI use; total session hours with AI: \_\_ h.}
+responsible for the conclusions. For the application, Claude rewrote the backend model service and API, added the
+problem / object / method panel, the similar-papers list and the new model panel to the existing React front end
+(the author asked to keep the citation map as the background), tested the endpoints, and took the screenshots;
+it also selected the qualitative examples with a script, and checked one of its own failure hypotheses, which turned out to be wrong. \todo{Total session hours with AI: \_\_ h; add any other use.}
 
 \begin{thebibliography}{1}
 \bibitem{specter2}

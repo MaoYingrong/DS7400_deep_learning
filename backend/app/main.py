@@ -1,6 +1,7 @@
-"""Backend for the APS Citation Explorer: FastAPI + SQLite.
+"""Backend for the APS Citation Explorer: FastAPI + SQLite + the HW4 neural network.
 
-Remembers which papers the user has hidden from the viewer, plus a copy of the sample's paper metadata.
+Remembers which papers the user has hidden from the viewer (plus a copy of the sample's paper metadata), and serves the
+HW4 model: problem / object / method label predictions and per-aspect nearest papers (see ml.py).
 Run from the repo root:  uvicorn backend.app.main:app --reload --port 8000
 """
 import json
@@ -10,8 +11,9 @@ from contextlib import asynccontextmanager, closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException
-from pydantic import BaseModel
+from typing import Literal
+
+from fastapi import Depends, FastAPI, HTTPException, Query
 
 from .ml import MLService
 
@@ -66,7 +68,8 @@ async def lifespan(app):
     with closing(connect()) as conn:
         conn.executescript(SCHEMA)
         seed_papers(conn)
-    app.state.ml = MLService()  # loads the trained network + builds features (a few seconds)
+    nodes = json.loads(GRAPH_JSON.read_text())["nodes"]
+    app.state.ml = MLService(nodes)  # loads the HW4 networks and the neighbour pool (a few seconds)
     yield
 
 
@@ -122,64 +125,33 @@ def restore_all(db: sqlite3.Connection = Depends(get_db)):
     db.commit()
 
 
-# ---- neural network: field (discipline) prediction --------------------------------------------------------------
+# ---- neural network (HW4): problem / object / method --------------------------------------------------------------
 
-
-class TrainRequest(BaseModel):
-    lr: float | None = None
-    epochs: int | None = None
-    hidden: int | None = None
-    n_layers: int | None = None
-    activation: str | None = None
-    dropout: float | None = None
-    optimizer: str | None = None
+Model = Literal["level2", "level1"]
+Aspect = Literal["problem", "object", "method"]
 
 
 @app.get("/api/model")
 def model_info():
-    """Active model: hyper-parameters, train/val/test metrics, shallow baselines, loss history."""
+    """The shipped networks: descriptions, parameter counts, training curves and test-set metrics of all levels."""
     return app.state.ml.info()
 
 
 @app.get("/api/predict/{doi:path}")
-def predict(doi: str):
-    """Predicted research field (with class probabilities) for one paper."""
-    result = app.state.ml.predict(doi)
+def predict(doi: str, model: Model = "level2", k: int = Query(5, ge=1, le=20)):
+    """Top-k predicted problem / object / method labels for one viewer paper, next to its recorded PhySH labels."""
+    result = app.state.ml.predict(doi, model=model, k=k)
     if result is None:
         raise HTTPException(404, f"Unknown paper: {doi}")
     return result
 
 
-@app.get("/api/predictions")
-def predictions():
-    """Compact predictions for every paper (used to color the map by predicted field / correctness)."""
-    return app.state.ml.all_predictions()
-
-
-@app.post("/api/train", status_code=202)
-def train(req: TrainRequest):
-    try:
-        return {"started": True, "hparams": app.state.ml.start_training(req.model_dump(exclude_none=True))}
-    except RuntimeError as e:
-        raise HTTPException(409, str(e))
-    except ValueError as e:
-        raise HTTPException(422, str(e))
-
-
-@app.get("/api/train/status")
-def train_status():
-    return app.state.ml.status()
-
-
-@app.post("/api/train/stop", status_code=204)
-def train_stop():
-    app.state.ml.stop_training()
-
-
-@app.post("/api/model/reset")
-def model_reset():
-    """Go back to the shipped, pre-trained weights."""
-    if app.state.ml.status()["running"]:
-        raise HTTPException(409, "training is running")
-    app.state.ml.load_pretrained()
-    return app.state.ml.info()
+@app.get("/api/neighbours/{doi:path}")
+def neighbours(doi: str, aspect: Aspect = "method", model: Model = "level2", k: int = Query(10, ge=1, le=50),
+               other_disciplines: bool = False):
+    """The k most similar papers along one aspect (cosine similarity of the aspect's vector) among 28,930 papers.
+    other_disciplines=true keeps only papers whose primary discipline differs from the query's."""
+    result = app.state.ml.neighbours(doi, aspect=aspect, model=model, k=k, other_disciplines=other_disciplines)
+    if result is None:
+        raise HTTPException(404, f"Unknown paper: {doi}")
+    return result

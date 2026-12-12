@@ -3,8 +3,10 @@
 DS7400 Deep Learning – Homework 1 (viewer), **Homework 2 (the app now learns and predicts)** and
 **Homework 3 (a design experiment on the HW2 network – [jump to the HW3 section](#hw3-break-the-network--a-weight-tied-two-branch-encoder-with-a-learned-neighbour-gate))**
 and **Homework 4 (final project: problem / object / method embeddings for faceted paper search – [jump to the HW4 section](#hw4-problem-object-method--decomposed-paper-embeddings))**.
-The application supports data exploration, persistent hide/restore annotation, and a neural network that predicts each paper's
-research field (node classification) from within the web UI.
+The application supports data exploration and persistent hide/restore annotation. Since HW4 its neural network predicts each
+paper's **problem, object and method** (PhySH labels) and finds the most similar papers along each of these aspects – for
+example, papers from other fields that use the same method. (The HW2/HW3 field classifier and its in-app training UI are
+preserved in the git history up to commit `fa5f527`.)
 
 ## What it is
 
@@ -44,11 +46,24 @@ npm install
 npm run dev        # then open the printed URL, normally http://localhost:5173
 ```
 
-The header shows **Backend connected** once the two are talking. Without the backend the viewer still works, but hiding papers is disabled.
+The header shows **Backend connected** once the two are talking (the backend needs a few seconds at startup to load the HW4 model files
+from `backend/model/hw4/`). Without the backend the viewer still works, but the neural-network panel and hiding papers are disabled.
+If the backend runs on another address, start the frontend with `BACKEND_URL=http://host:port npm run dev`.
 Instead of `pip`/`uvicorn`, the backend can also run in Docker: `docker compose up --build` (not tested on the author's machine, where Docker isn't installed).
 
 ## Features
 
+- **Problem · object · method (HW4 neural network)** – selecting a paper shows, in the detail panel, its top-5 predicted
+  *problem* (Research Areas), *object* (Physical Systems) and *method* (Techniques) labels with probabilities; a ✓ marks labels
+  that are recorded for the paper. Switch between **L2 · decomposed** (the hidden layer split into one sub-vector per aspect) and
+  **L1 · shared vector** (comparison model).
+- **Similar papers by aspect** – the 10 nearest papers among 28,930 APS papers, ranked by the chosen aspect's vector
+  (Problem / Object / Method tabs). **Only papers from other disciplines** finds, e.g., the same method used in another field.
+  Green tags = labels shared with the selected paper. Papers in the map sample are clickable and ringed in green on the map;
+  others open at doi.org.
+- **Model & results** (header) – the three model levels, their training curves, and the test-set comparison with the baselines.
+- **Deep links** – `?paper=<doi>` opens a paper; `?aspect=method&other=1&model=level2` preset the similar-papers controls;
+  `?panel=model` opens the model panel.
 - **Map view** – all papers as dots on a 2-D map (WebGL, via deck.gl). Drag to pan, scroll to zoom, *Reset view* to refit.
   Nearby dots have similar PhySH topics and citation neighbours; color = discipline; size = number of citations received.
 - **Hover** a dot for a tooltip (title, authors, journal/year, citation count, discipline).
@@ -76,11 +91,18 @@ frontend/src/App.jsx                 state: selection, filters, search
 frontend/src/components/GraphMap.jsx the deck.gl map
 frontend/src/components/Sidebar.jsx  search, filters, legend
 frontend/src/components/DetailPanel.jsx  selected-paper details
+frontend/src/components/FacetPanel.jsx   HW4: predicted problem / object / method + similar papers by aspect
+frontend/src/components/ModelPanel.jsx   HW4: model levels, training curves, test results
 frontend/src/data.js                 loads graph.json, builds cites / cited-by lookups
 frontend/src/api.js                  calls to the backend API
 backend/app/main.py                  FastAPI app + SQLite schema + API routes
-backend/app/ml.py                    loads the model, predicts, trains in a background thread
-backend/model/                       trained weights (model.pt), metrics.json, loss_curve.png
+backend/app/ml.py                    HW4 model service: label predictions + per-aspect nearest neighbours
+backend/app/hw4_model.py             the two HW4 network shapes (shared / split hidden layer)
+backend/model/hw4/                   HW4 weights, input normalisation, viewer vectors, neighbour pool (from training/hw4/export_app.py)
+backend/model/                       HW2 weights (model.pt), metrics.json, loss_curve.png (kept for the record)
+training/hw4/                        HW4 data, encoding, training, evaluation, export scripts (+ slurm/)
+results/hw4/                         HW4 test metrics and summary tables
+docs/hw4_report/                     HW4 report (LaTeX + PDF)
 training/data.py, model.py, train.py features + split, the MLP, the training loop
 training/hw3_model.py, hw3_experiments.py, hw3_analyze.py, hw3_config.json   HW3 design, experiments, analysis
 results/hw3/                         HW3 results (JSON, summary table, figures)
@@ -175,6 +197,8 @@ around 75–77%, so the data size, not tuning, is the limit.
 
 ### Using it in the app
 
+*These HW2 features were replaced by the HW4 model in the final version; they are available at commit `fa5f527`.*
+
 1. **Predict field** – select a paper, click **Predict field** in the detail panel. The request goes React → `GET /api/predict/{doi}` → FastAPI → PyTorch model →
    the panel shows the predicted field, confidence, top-5 probabilities, whether it matches the recorded field, and whether the paper was in train/val/test.
 2. **Color by "prediction correct?"** (map, top-left) – green = right, red = wrong, training papers faded.
@@ -191,6 +215,8 @@ python training/train.py        # writes backend/model/model.pt, metrics.json, l
 ```
 
 ### Extra API endpoints
+
+*HW2 endpoints, replaced in HW4 (see the HW4 API table below).*
 
 | Method & path | Purpose |
 |---|---|
@@ -320,6 +346,24 @@ Same method in other disciplines (nDCG@10): SPECTER2 0.115, L1 0.150, L2 0.172, 
 PhySH labels beats the untrained embedding; splitting the hidden layer improves aspect retrieval over the shared vector
 but costs label-prediction accuracy; and the frozen SPECTER2 input is weaker than TF-IDF throughout (see the report's
 failure analysis).
+
+### Using the HW4 app
+
+1. Start the backend and frontend as in [Running the application](#running-the-application).
+2. Click a dot (or search) to select a paper. The detail panel shows the predicted problem / object / method labels of the
+   selected model, next to the paper's recorded PhySH labels. None of the 2,000 map papers was used for training.
+3. Under **Similar papers by**, choose an aspect; tick **Only papers from other disciplines** to look across fields. Click a
+   neighbour that is in the sample to continue exploring from it.
+4. Switch **L2 · decomposed / L1 · shared vector** to compare the decomposed model with the shared-hidden-layer model.
+5. **Model & results** shows how the three levels were built and how they compare on the test set.
+
+| Method & path | Purpose |
+|---|---|
+| `GET /api/model` | model levels, parameter counts, training curves, test metrics |
+| `GET /api/predict/{doi}?model=level2\|level1&k=5` | top-k predicted labels per aspect + recorded labels for one map paper |
+| `GET /api/neighbours/{doi}?aspect=problem\|object\|method&model=level2\|level1&k=10&other_disciplines=false` | k most similar papers along one aspect |
+
+Unknown papers return 404; invalid parameters return 422.
 
 ### Reproducing the HW4 experiments
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { loadGraph } from './data'
-import { fetchPredictions, fetchHidden, hidePaperApi, restorePaperApi, restoreAllApi } from './api'
+import { fetchHidden, hidePaperApi, restorePaperApi, restoreAllApi } from './api'
 import { buildColorMap } from './colors'
 import GraphMap from './components/GraphMap'
 import Sidebar from './components/Sidebar'
@@ -19,9 +19,9 @@ export default function App() {
   const [hiddenDois, setHiddenDois] = useState(new Set()) // papers the user hid; mirrored from the backend database
   const [backendOnline, setBackendOnline] = useState(null) // null = still checking
   const [showModel, setShowModel] = useState(false)
-  const [modelVersion, setModelVersion] = useState(0) // bumped whenever the active model changes
-  const [colorMode, setColorMode] = useState('discipline') // 'discipline' | 'correct'
-  const [preds, setPreds] = useState(null)
+  // HW4 model controls, kept here so they stay the same when another paper is selected
+  const [facetSettings, setFacetSettings] = useState({ model: 'level2', aspect: 'method', otherDisciplines: false })
+  const [neighbourIds, setNeighbourIds] = useState([]) // sample papers among the selected paper's neighbours (highlighted on the map)
   const [toast, setToast] = useState(null) // {message, undoDoi?} shown briefly at the bottom
 
   useEffect(() => {
@@ -31,10 +31,24 @@ export default function App() {
       .catch(() => setBackendOnline(false))
   }, [])
 
+  // Deep links (handy for sharing and screenshots): ?paper=<doi> opens a paper, ?panel=model opens the model panel,
+  // ?aspect=problem|object|method, ?model=level1|level2 and ?other=1 preset the similar-papers controls.
   useEffect(() => {
-    if (colorMode !== 'correct' || !backendOnline) return
-    fetchPredictions().then(setPreds).catch(() => setColorMode('discipline'))
-  }, [colorMode, backendOnline, modelVersion])
+    if (!graph) return
+    const params = new URLSearchParams(window.location.search)
+    const doi = params.get('paper')
+    if (doi) {
+      const n = graph.nodes.find((x) => x.doi.toLowerCase() === doi.toLowerCase())
+      if (n) { setSelectedId(n.id); setFocus({ id: n.id }) } else setToast({ message: `Paper not in the sample: ${doi}` })
+    }
+    if (params.get('panel') === 'model') setShowModel(true)
+    const aspect = params.get('aspect'), model = params.get('model')
+    setFacetSettings((f) => ({
+      model: ['level1', 'level2'].includes(model) ? model : f.model,
+      aspect: ['problem', 'object', 'method'].includes(aspect) ? aspect : f.aspect,
+      otherDisciplines: params.get('other') === '1' || f.otherDisciplines,
+    }))
+  }, [graph])
 
   useEffect(() => {
     if (!toast) return
@@ -99,6 +113,7 @@ export default function App() {
   // Select a paper; `fly` also moves the map to it (used for search results and list clicks).
   const select = (id, fly = false) => {
     setSelectedId(id)
+    setNeighbourIds([])
     if (fly && id != null) {
       // Make sure the paper isn't hidden by a filter, otherwise there'd be nothing to fly to.
       if (!visible[id]) setFilters(DEFAULT_FILTERS)
@@ -112,11 +127,11 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <h1>APS Citation Explorer</h1>
+        <h1>APS Paper Explorer · problem, object, method</h1>
         <span className="muted">
           {graph.nodes.length.toLocaleString()} sampled Physical Review papers (2016–2022) · {graph.edges.length.toLocaleString()} citation links
         </span>
-        <button className="primary" disabled={backendOnline !== true} onClick={() => setShowModel(true)}>Neural network</button>
+        <button className="primary" disabled={backendOnline !== true} onClick={() => setShowModel(true)}>Model &amp; results</button>
         <span className={`backend-pill ${backendOnline === false ? 'off' : backendOnline ? 'on' : ''}`}>
           {backendOnline === null ? 'Checking backend…' : backendOnline ? `Backend connected · ${hiddenDois.size} hidden` : 'Backend offline'}
         </span>
@@ -130,14 +145,15 @@ export default function App() {
         <GraphMap
           graph={graph} visible={visible} colorMap={colorMap} selectedId={selectedId}
           focus={focus} showAllEdges={filters.showAllEdges} onSelect={select}
-          preds={colorMode === 'correct' ? preds : null} colorMode={colorMode} setColorMode={setColorMode} backendOnline={backendOnline === true}
+          neighbourIds={neighbourIds}
         />
         <DetailPanel
-          key={`${selectedId}`} modelVersion={modelVersion} graph={graph} node={selectedId == null ? null : graph.nodes[selectedId]}
+          key={`${selectedId}`} graph={graph} node={selectedId == null ? null : graph.nodes[selectedId]}
           colorMap={colorMap} onSelect={select} hiddenDois={hiddenDois} onHide={hidePaper} backendOnline={backendOnline === true}
+          facetSettings={facetSettings} setFacetSettings={setFacetSettings} onNeighbours={setNeighbourIds}
         />
       </main>
-      {showModel && <ModelPanel onClose={() => setShowModel(false)} onModelChange={() => setModelVersion((v) => v + 1)} />}
+      {showModel && <ModelPanel onClose={() => setShowModel(false)} />}
       {toast && (
         <div className="toast" role="status">
           <span>{toast.message}</span>

@@ -102,11 +102,9 @@ backend/model/hw4/                   HW4 weights, input normalisation, viewer ve
 backend/model/                       HW2 weights (model.pt), metrics.json, loss_curve.png (kept for the record)
 training/hw4/                        HW4 data, encoding, training, evaluation, export scripts (+ slurm/)
 results/hw4/                         HW4 test metrics and summary tables
-docs/hw4_report/                     HW4 report (LaTeX + PDF)
 training/data.py, model.py, train.py features + split, the MLP, the training loop
 training/hw3_model.py, hw3_experiments.py, hw3_analyze.py, hw3_config.json   HW3 design, experiments, analysis
 results/hw3/                         HW3 results (JSON, summary table, figures)
-docs/HW3_report.pdf                  HW3 experiment summary
 backend/Dockerfile, docker-compose.yml   optional Docker setup for the backend
 frontend/public/data/graph.json      the sample dataset (generated)
 pipeline/build_data.py               builds graph.json from the raw APS files
@@ -239,7 +237,7 @@ Related-paper recommendations (learned embeddings) and citation link prediction.
 
 ## HW3: break the network – a weight-tied two-branch encoder with a learned neighbour gate
 
-Full write-up: [`docs/HW3_report.pdf`](docs/HW3_report.pdf). Code: `training/hw3_model.py`, `training/hw3_experiments.py`,
+Full write-up: the HW3 report (submitted separately). Code: `training/hw3_model.py`, `training/hw3_experiments.py`,
 `training/hw3_analyze.py`, settings in `training/hw3_config.json`, outputs in `results/hw3/`.
 
 **Task and dataset (unchanged from HW2).** Node classification on the 2,000-paper APS citation sample: predict each paper's PhySH
@@ -309,7 +307,7 @@ Claude helped implement the model and experiment scripts, generated the plots an
 
 ## HW4: problem, object, method – decomposed paper embeddings
 
-Report: [`docs/hw4_report/report.pdf`](docs/hw4_report/report.pdf) (figures in `docs/hw4_report/figures/`). Code: [`training/hw4/`](training/hw4/).
+Report: submitted separately. Code: [`training/hw4/`](training/hw4/).
 Results: [`results/hw4/summary.md`](results/hw4/summary.md). Files used by the app: [`backend/model/hw4/`](backend/model/hw4/).
 
 **Task.** For each paper, predict its PhySH concepts in three aspects – *problem* (facet Research Areas, 360 labels),
